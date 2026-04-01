@@ -135,9 +135,37 @@ list_cmhc_tables <- function(short=TRUE){
 
   scss_snapshot3 <- tibble::tribble(
     ~Survey,~SurveyCode,~Series,~SeriesCode,~Dimension,~DimensionCode,~Filters,
-    "Scss","1","Absorbed Prices","1","Dwelling Type","9",list("dwelling_type_desc_en"=c("Single / Semi-detached","Single", "Semi-detached")),
-    "Scss","1","Unabsorbed Prices","2","Dwelling Type","9",list("dwelling_type_desc_en"=c("Single / Semi-detached","Single", "Semi-detached")))
-
+    "Scss","1","Absorbed Prices","1","Dwelling Type","10",
+      list("dwelling_type_desc_en"=c("Single / Semi-detached","Single","Semi-detached")),
+    "Scss","1","Unabsorbed Prices","2","Dwelling Type","10",
+      list("dwelling_type_desc_en"=c("Single / Semi-detached","Single","Semi-detached"))
+  ) |>
+    mutate(GeoCodes = "2") |>
+    left_join(
+      tibble(
+        GeoCodes = c(
+          rep("1", length(cmhc_type_codes1)),
+          rep("2", length(cmhc_type_codes2))
+        ),
+        Breakdown = c(
+          names(cmhc_type_codes1),
+          names(cmhc_type_codes2)
+        ),
+        BreakdownCode = as.character(
+          c(cmhc_type_codes1, cmhc_type_codes2)
+        )
+      ),
+      by = "GeoCodes"
+    ) |>
+    select(-.data$GeoCodes) |>
+    mutate(
+      TableCode = paste0(
+        .data$SurveyCode, ".",
+        .data$DimensionCode, ".",
+        .data$SeriesCode, ".",
+        .data$BreakdownCode
+      )
+    )
 
   rms_snapshot <- tibble::tribble(
     ~Survey,~SurveyCode,~Series,~SeriesCode,~Dimension,~DimensionCode,~GeoCodes,~Filters,
@@ -368,7 +396,7 @@ list_cmhc_tables <- function(short=TRUE){
   )
 
   table_list <- bind_rows(
-    scss_snapshot,scss_timeseries,rms_snapshot,rms_timeseries,srms_tables,seniors
+    scss_snapshot,scss_snapshot3,scss_timeseries,rms_snapshot,rms_timeseries,srms_tables,seniors
   ) |>
     mutate(GeoFilter="Default") |>
     bind_rows(canada_tables) |>
